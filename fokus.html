@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#e8ecf2">
+  <meta name="description" content="Fokus ist ein Konzentrationsspiel: Tippe Zahlen und Buchstaben in der richtigen Reihenfolge an.">
+  <title>Fokus – Konzentrationsspiel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #e8ecf2; --sheet: #f8fafd; --ink: #0f1726; --muted: #586277;
+      --line: #c9d1de; --dot: #d3d9e6; --accent: #2447e0; --accent-ink: #fff;
+      --accent-soft: rgba(36,71,224,.16); --bad: #c42b2b; --done: #a3adc2;
+      --display: "Space Grotesk",system-ui,sans-serif;
+      --body: Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    @media(prefers-color-scheme:dark) {
+      :root { --bg:#0b101b; --sheet:#121a2a; --ink:#eef2fb; --muted:#9aa5bb; --line:#2a3550; --dot:#1d2842; --accent:#8aa0ff; --accent-ink:#0b101b; --accent-soft:rgba(138,160,255,.2); --bad:#ff7d73; --done:#3b4763; }
+    }
+    *,*::before,*::after { box-sizing:border-box; }
+    body { margin:0; padding:20px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px)); background:var(--bg); color:var(--ink); font:16px/1.45 var(--body); }
+    .app { max-width:520px; min-width:0; margin:0 auto; }
+    h1 { margin:0; font:700 clamp(2.8rem,13vw,4rem)/1 var(--display); letter-spacing:-.03em; }
+    .lead,.sub { color:var(--muted); }
+    .lead { margin:10px 0 0; max-width:46ch; }
+    .streak { margin:16px 0 0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--sheet); font-size:.9rem; }
+    .grp { margin:26px 0 10px; color:var(--muted); font:600 .75rem var(--body); letter-spacing:.1em; text-transform:uppercase; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .mode { min-width:0; min-height:44px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; text-align:left; color:var(--ink); background:var(--sheet); border:1px solid var(--line); border-radius:12px; }
+    .mode:hover { border-color:var(--accent); }
+    .m-name { font:700 1.3rem/1.15 var(--display); }
+    .m-sub,.m-best { font-size:.82rem; color:var(--muted); }
+    .m-best { color:var(--accent); min-height:1.1em; font-variant-numeric:tabular-nums; }
+    .custom { margin-top:10px; padding:14px; display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; border:1px solid var(--line); border-radius:12px; background:var(--sheet); }
+    .custom label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:.8rem; }
+    .custom input { width:5.5rem; min-height:44px; padding:0 10px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; font:600 1.05rem var(--display); }
+    .err { flex-basis:100%; margin:0; color:var(--bad); font-size:.85rem; }
+    .err:empty { display:none; }
+    .btn { min-height:48px; padding:0 22px; color:var(--accent-ink); background:var(--accent); border:2px solid var(--accent); border-radius:12px; font:700 1rem var(--display); }
+    .btn.ghost { color:var(--accent); background:transparent; }
+    .btn:active { transform:translateY(1px); }
+    button:focus-visible,input:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    .bar,.meter { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .link { min-height:44px; padding:0 4px; color:var(--muted); background:none; border:0; font:.9rem var(--body); }
+    .mode-name { font:700 1.1rem var(--display); }
+    .time { font:700 2.6rem/1 var(--display); font-variant-numeric:tabular-nums; }
+    .time.low { color:var(--bad); }
+    .time .u { margin-left:4px; color:var(--muted); font:500 1rem var(--body); }
+    .count { color:var(--muted); font:600 1.05rem var(--display); font-variant-numeric:tabular-nums; }
+    .track { height:6px; margin:10px 0 12px; overflow:hidden; background:var(--line); border-radius:3px; }
+    .fill { width:0; height:100%; background:var(--accent); transition:width .15s; }
+    .board { position:relative; width:100%; height:clamp(380px,calc(100dvh - 210px),640px); overflow:hidden; border:1px solid var(--line); border-radius:14px; background-color:var(--sheet); background-image:radial-gradient(var(--dot) 1.2px,transparent 1.4px); background-size:22px 22px; touch-action:manipulation; user-select:none; }
+    .cd { position:absolute; inset:0; display:grid; place-items:center; color:var(--accent); font:700 7rem var(--display); }
+    .it { position:absolute; width:var(--cell); height:var(--cell); padding:0; transform:translate(-50%,-50%) rotate(var(--r)); display:grid; place-items:center; color:var(--ink); background:transparent; border:0; border-radius:50%; font:600 calc(var(--cell)*.5)/1 var(--display); touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+    .it.l3 { font-size:calc(var(--cell)*.38); }
+    .it.done { color:var(--done); pointer-events:none; box-shadow:inset 0 0 0 2px var(--accent-soft); }
+    .it.bad { color:var(--bad); animation:shake .3s; }
+    .it.hint { box-shadow:0 0 0 3px var(--accent); animation:pulse .9s ease-in-out infinite alternate; }
+    @keyframes shake { 25% {transform:translate(-56%,-50%) rotate(var(--r))} 75% {transform:translate(-44%,-50%) rotate(var(--r))} }
+    @keyframes pulse { to {box-shadow:0 0 0 7px var(--accent-soft)} }
+    .kicker { margin:28px 0 0; color:var(--muted); font-size:.8rem; letter-spacing:.1em; text-transform:uppercase; }
+    .big { margin-top:6px; font:700 clamp(3.6rem,18vw,5.2rem)/1 var(--display); font-variant-numeric:tabular-nums; }
+    .badge { display:inline-block; margin:12px 0 0; padding:4px 10px; color:var(--accent-ink); background:var(--accent); border-radius:999px; font:700 .85rem var(--display); }
+    .row { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+    #shareBox { width:100%; margin-top:12px; padding:10px 12px; color:var(--ink); background:var(--sheet); border:1px solid var(--line); border-radius:10px; }
+    [hidden] { display:none!important; }
+    @media(prefers-reduced-motion:reduce) { .it.bad,.it.hint,.fill { animation:none; transition:none; } .it.hint { box-shadow:0 0 0 3px var(--accent); } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="v-menu">
+      <h1>Fokus</h1>
+      <p class="lead">Tippe Zahlen und Buchstaben in der richtigen Reihenfolge an. Du hast 60 Sekunden – jeder Fehlgriff kostet eine Sekunde.</p>
+      <p class="streak" id="streak" aria-live="polite"></p>
+      <div id="modes"></div>
+      <h2 class="grp">Eigene Reihe</h2>
+      <form class="custom" id="customForm" novalidate>
+        <label for="cFrom">Von<input id="cFrom" type="number" inputmode="numeric" value="21" min="-999" max="999" step="1"></label>
+        <label for="cTo">Bis<input id="cTo" type="number" inputmode="numeric" value="50" min="-999" max="999" step="1"></label>
+        <button class="btn" type="submit">Los</button>
+        <p class="err" id="cErr" role="alert"></p>
+      </form>
+    </section>
+    <section id="v-play" hidden>
+      <div class="bar"><button class="link" id="back" type="button">← Modi</button><span class="mode-name" id="modeName"></span></div>
+      <div class="meter"><div class="time" id="timeBox"><span id="time">60,0</span><span class="u">s</span></div><div class="count" id="count">0 / 0</div></div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="board" id="board" role="group" aria-label="Spielfeld"></div>
+    </section>
+    <section id="v-result" hidden>
+      <p class="kicker" id="rKick"></p>
+      <div class="big" id="rBig"></div>
+      <p class="sub" id="rSub"></p>
+      <span class="badge" id="rBest" hidden></span>
+      <div class="row"><button class="btn" id="again" type="button">Nochmal</button><button class="btn ghost" id="toMenu" type="button">Andere Reihe</button><button class="btn ghost" id="share" type="button">Teilen</button></div>
+      <input id="shareBox" type="text" readonly hidden aria-label="Text zum Kopieren">
+    </section>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+    var LIMIT = 60, HINT_MS = 7000;
+    function $(id) { return document.getElementById(id); }
+    function load(k,d) { try { var v=localStorage.getItem(k); return v===null?d:v; } catch(e) { return d; } }
+    function save(k,v) { try { localStorage.setItem(k,v); } catch(e) {} }
+    function fmtNum(n) { return n<0?'\u2212'+Math.abs(n):String(n); }
+    function fmtT(s) { return s.toFixed(1).replace('.',','); }
+    function range(a,b) { var r=[],s=a<=b?1:-1; for(var i=a;;i+=s) { r.push(fmtNum(i)); if(i===b) break; } return r; }
+    function letters(reverse) { var r=[]; for(var i=0;i<26;i++) r.push(String.fromCharCode(65+i)); return reverse?r.reverse():r; }
+    function mix() { var r=[],L=letters(false); for(var i=0;i<13;i++) { r.push(String(i+1),L[i]); } return r; }
+    var MODES = {
+      z40:{id:'z40',name:'1 → 40',sub:'40 Zahlen aufsteigend',seq:function(){return range(1,40);}},
+      z40r:{id:'z40r',name:'40 → 1',sub:'40 Zahlen absteigend',seq:function(){return range(40,1);}},
+      z29:{id:'z29',name:'0 → 29',sub:'30 Zahlen aufsteigend',seq:function(){return range(0,29);}},
+      z28r:{id:'z28r',name:'28 → 0',sub:'29 Zahlen absteigend',seq:function(){return range(28,0);}},
+      zneg:{id:'zneg',name:'−28 → 0',sub:'29 negative Zahlen',seq:function(){return range(-28,0);}},
+      azs:{id:'azs',name:'A → Z',sub:'26 Buchstaben',seq:function(){return letters(false);}},
+      zas:{id:'zas',name:'Z → A',sub:'26 Buchstaben rückwärts',seq:function(){return letters(true);}},
+      mix:{id:'mix',name:'1 – A – 2 – B',sub:'Zahl und Buchstabe im Wechsel bis 13 – M',seq:mix}
+    };
+    Object.keys(MODES).forEach(function(k){MODES[k].total=MODES[k].seq().length;});
+    var GROUPS=[{title:'Zahlen',ids:['z40','z40r','z29','z28r','zneg']},{title:'Buchstaben',ids:['azs','zas']},{title:'Zahl und Buchstabe',ids:['mix']}];
+    function readBest(id) { try { return JSON.parse(load('fokus-best-'+id,'null')); } catch(e) { return null; } }
+    function better(a,b) { if(!b)return true; if(a.d&&!b.d)return true; if(!a.d&&b.d)return false; return a.d?a.t<b.t:a.n>b.n; }
+    function dayKey(d) { return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+    function readStreak() { try { return JSON.parse(load('fokus-streak','{}'))||{}; } catch(e) { return {}; } }
+    function touchStreak() { var st=readStreak(),today=dayKey(new Date()),y=new Date(); y.setDate(y.getDate()-1); if(st.last!==today){st.n=st.last===dayKey(y)?(st.n||0)+1:1;st.last=today;save('fokus-streak',JSON.stringify(st));} }
+    var views=['menu','play','result'];
+    function show(v) { views.forEach(function(x){$('v-'+x).hidden=x!==v;}); }
+    function renderMenu() {
+      var host=$('modes'); host.innerHTML='';
+      GROUPS.forEach(function(g) {
+        var h=document.createElement('h2'); h.className='grp'; h.textContent=g.title; host.appendChild(h);
+        var grid=document.createElement('div'); grid.className='grid';
+        g.ids.forEach(function(id) {
+          var m=MODES[id],b=document.createElement('button'),best=readBest(id);
+          b.type='button'; b.className='mode';
+          var name=document.createElement('span'); name.className='m-name'; name.textContent=m.name;
+          var sub=document.createElement('span'); sub.className='m-sub'; sub.textContent=m.sub;
+          var score=document.createElement('span'); score.className='m-best';
+          score.textContent=best?(best.d?'Bestzeit '+fmtT(best.t)+' s':'Bester Lauf '+best.n+' von '+best.total):'';
+          b.append(name,sub,score); b.addEventListener('click',function(){startRound(m);}); grid.appendChild(b);
+        }); host.appendChild(grid);
+      });
+      var st=readStreak(),today=dayKey(new Date()),y=new Date(); y.setDate(y.getDate()-1);
+      $('streak').textContent=st.last===today?'Serie '+st.n+' '+(st.n===1?'Tag':'Tage')+' · heute geübt':st.last===dayKey(y)?'Serie '+st.n+' '+(st.n===1?'Tag':'Tage')+' · heute noch offen':'Noch keine Serie. Eine Runde heute startet sie.';
+    }
+    var G=null,board=$('board');
+    function clearTimers() { if(G){clearInterval(G.tick);clearTimeout(G.hintT);clearTimeout(G.cdT);} }
+    function layout(n,W,H) {
+      var pad=30,d=60;
+      for(;;) {
+        var pts=[],ok=true;
+        for(var i=0;i<n&&ok;i++) {
+          var placed=false;
+          for(var t=0;t<250;t++) {
+            var x=pad+Math.random()*(W-2*pad),y=pad+Math.random()*(H-2*pad),good=true;
+            for(var j=0;j<pts.length;j++){var dx=pts[j][0]-x,dy=pts[j][1]-y;if(dx*dx+dy*dy<d*d){good=false;break;}}
+            if(good){pts.push([x,y]);placed=true;break;}
+          }
+          if(!placed)ok=false;
+        }
+        if(ok)return{pts:pts,d:d};
+        d=d<=38?0:d*.94;
+      }
+    }
+    function buildBoard() {
+      board.innerHTML='';
+      var r=board.getBoundingClientRect(),W=r.width||360,H=r.height||520,lay=layout(G.seq.length,W,H);
+      var cell=Math.max(36,Math.min(52,Math.floor(lay.d||40))); board.style.setProperty('--cell',cell+'px');
+      var frag=document.createDocumentFragment();
+      G.seq.forEach(function(value,i) {
+        var b=document.createElement('button'); b.type='button'; b.className='it'+(value.length>=3?' l3':''); b.textContent=value; b.dataset.i=String(i);
+        b.style.left=(lay.pts[i][0]/W*100)+'%'; b.style.top=(lay.pts[i][1]/H*100)+'%'; b.style.setProperty('--r',(Math.random()*24-12).toFixed(1)+'deg'); frag.appendChild(b);
+      }); board.appendChild(frag);
+    }
+    function setTime(s) { $('time').textContent=fmtT(Math.max(0,s)); $('timeBox').classList.toggle('low',s<=10); }
+    function setProgress() { $('count').textContent=G.next+' / '+G.seq.length; $('fill').style.width=(G.next/G.seq.length*100)+'%'; }
+    function scheduleHint() { clearTimeout(G.hintT); G.hintT=setTimeout(function(){if(!G||!G.running)return;var el=board.querySelector('[data-i="'+G.next+'"]');if(el)el.classList.add('hint');},HINT_MS); }
+    function startRound(def) {
+      clearTimers(); G={mode:def,seq:def.seq(),next:0,pen:0,miss:0,running:false,start:0,tick:0,hintT:0,cdT:0};
+      show('play'); $('modeName').textContent=def.name; setTime(LIMIT); setProgress(); board.innerHTML='';
+      var cd=document.createElement('div'); cd.className='cd'; cd.setAttribute('aria-live','polite'); board.appendChild(cd);
+      var count=3; (function step(){cd.textContent=String(count);if(count===0){go();return;}count--;G.cdT=setTimeout(step,650);}());
+    }
+    function go() {
+      buildBoard(); G.running=true; G.start=performance.now();
+      G.tick=setInterval(function(){var rem=LIMIT-(performance.now()-G.start)/1000-G.pen;if(rem<=0)finish(false);else setTime(rem);},50);
+      scheduleHint();
+    }
+    function hit(el) {
+      if(!G||!G.running||!el)return;
+      var i=parseInt(el.dataset.i,10);
+      if(i===G.next) {
+        el.classList.remove('hint'); el.classList.add('done'); var old=board.querySelector('.hint'); if(old)old.classList.remove('hint');
+        G.next++; setProgress(); if(G.next===G.seq.length)finish(true);else scheduleHint();
+      } else if(i>G.next) {
+        G.pen++;G.miss++;el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');
+        setTimeout(function(){el.classList.remove('bad');},320);
+      }
+    }
+    board.addEventListener('pointerdown',function(e){var el=e.target.closest?e.target.closest('.it'):null;if(el){e.preventDefault();hit(el);}});
+    board.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var el=e.target.closest?e.target.closest('.it'):null;if(el){e.preventDefault();hit(el);}});
+    function finish(done) {
+      if(!G||!G.running)return; G.running=false; clearTimers();
+      var used=(performance.now()-G.start)/1000+G.pen; if(done&&used>=LIMIT)done=false;
+      var res=done?{d:1,t:Math.round(used*10)/10,total:G.seq.length}:{d:0,n:G.next,total:G.seq.length};
+      var prev=readBest(G.mode.id),isBest=better(res,prev)&&(done||G.next>0); if(isBest)save('fokus-best-'+G.mode.id,JSON.stringify(res)); touchStreak(); G.result=res;
+      $('rKick').textContent=done?'Geschafft':'Zeit abgelaufen'; $('rBig').textContent=done?fmtT(res.t)+' s':G.next+' / '+G.seq.length;
+      $('rSub').textContent=G.mode.name+' · '+(G.miss===0?'ohne Fehlgriff':G.miss+' Fehlgriff'+(G.miss===1?'':'e'));
+      var badge=$('rBest'); if(isBest&&prev){badge.hidden=false;badge.textContent=done?'Neue Bestzeit':'Neuer Bestwert';}else badge.hidden=true;
+      $('shareBox').hidden=true;$('share').textContent='Teilen';show('result');
+    }
+    function share() {
+      var r=G.result,text='Fokus '+G.mode.name+': '+(r.d?fmtT(r.t)+' s':r.n+' von '+r.total+' in 60 s')+'. Schaffst du das schneller? '+location.href;
+      var box=$('shareBox'),btn=$('share');
+      function fallback(){box.hidden=false;box.value=text;try{box.focus();box.select();}catch(e){}}
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent='Kopiert';setTimeout(function(){btn.textContent='Teilen';},1800);},fallback);}else fallback();
+    }
+    $('back').addEventListener('click',function(){clearTimers();if(G)G.running=false;renderMenu();show('menu');});
+    $('again').addEventListener('click',function(){startRound(G.mode);});
+    $('toMenu').addEventListener('click',function(){renderMenu();show('menu');});
+    $('share').addEventListener('click',share);
+    $('customForm').addEventListener('submit',function(e) {
+      e.preventDefault();var a=parseInt($('cFrom').value,10),b=parseInt($('cTo').value,10),err=$('cErr');
+      if(isNaN(a)||isNaN(b)){err.textContent='Gib bei Von und Bis je eine ganze Zahl ein.';return;}
+      if(Math.abs(a)>999||Math.abs(b)>999){err.textContent='Die Zahlen dürfen höchstens 999 groß sein.';return;}
+      var len=Math.abs(b-a)+1;if(len<3){err.textContent='Die Reihe braucht mindestens 3 Zahlen.';return;}
+      if(len>40){err.textContent='Die Reihe darf höchstens 40 Zahlen lang sein.';return;}
+      err.textContent='';startRound({id:'c'+a+'_'+b,name:fmtNum(a)+' → '+fmtNum(b),seq:function(){return range(a,b);}});
+    });
+    renderMenu();show('menu');
+  })();
+  </script>
+</body>
+</html>
